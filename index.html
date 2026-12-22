@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Matthias Fitzky, Ph.D.</title>
 <meta name="description" content="Matthias Fitzky, Ph.D. Postdoctoral Research Fellow at the MIT Senseable City Lab in Dubai, studying urban climate and thermal comfort.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://matzefit.github.io/">
+<meta property="og:title" content="Matthias Fitzky, Ph.D.">
+<meta property="og:description" content="Postdoctoral Research Fellow at the MIT Senseable City Lab in Dubai, studying urban climate and thermal comfort.">
+<meta property="og:image" content="https://matzefit.github.io/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-0BE03EC8NW"></script>
 <script>
@@ -102,6 +110,42 @@
   .plink, .pub-doi { font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
   .plink:hover, .pub-doi:hover { color: var(--text); text-decoration-color: currentColor; }
 
+  .feature { border: 1px solid var(--border); border-bottom: 0; }
+  .compare { --pos: 60%; position: relative; overflow: hidden; aspect-ratio: 2 / 1; background: var(--bg2); user-select: none; }
+  .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .compare-top { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+  .compare-line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+  .compare-line span { position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: #fff; }
+  .compare-line span::before { content: "\2039\00a0\203A"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; font-weight: 600; line-height: 1; color: #333; }
+  .compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .compare:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+  .compare.project-thumb { position: relative; aspect-ratio: 16 / 10; }
+  .compare-tag { position: absolute; top: 12px; padding: 3px 9px; border-radius: 4px; font-size: 12px; background: rgba(17, 17, 17, 0.8); color: #fff; pointer-events: none; }
+  .compare-tag.left { left: 12px; }
+  .compare-tag.right { right: 12px; }
+  .scale { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0.7rem 1.5rem; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .scale i { width: 160px; height: 8px; background: linear-gradient(90deg, #000004, #160b39, #420a68, #6a176e, #932667, #bc3754, #dd513a, #f37819, #fca50a, #f6d746, #fcffa4); }
+  .scale-note { margin-left: 0.5rem; }
+  .feature-body { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; padding: 1.75rem 1.5rem; align-items: start; }
+  .feature-text { display: flex; flex-direction: column; gap: 0.7rem; }
+  .feature-text h3 { font-size: 1.3rem; font-weight: 600; line-height: 1.3; }
+  .times-stage { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #2e2e2e; border: 1px solid var(--border); }
+  .times-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 35% 50%; opacity: 0; transition: opacity 0.35s; }
+  .times-stage img.on { opacity: 1; }
+  .times input { display: block; width: 100%; margin: 0.9rem 0 0.2rem; accent-color: #f37819; cursor: pointer; }
+  .times-labels { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .times-note { font-size: 14px; margin-top: 0.6rem; font-variant-numeric: tabular-nums; }
+  .scale.times-scale { padding: 0.35rem 0 0.7rem; border: 0; }
+  .pub-more summary { padding: 1.1rem 0; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .pub-more summary:hover { color: var(--text); }
+  .contact-note { color: var(--muted); margin-bottom: 1.25rem; }
+  .projects-two { grid-template-columns: 1fr 1fr; }
+  .projects-two .project-desc { flex: none; }
+  .projects-two .project-links { margin-top: auto; }
+  .earlier-title { font-size: 15px; font-weight: 600; margin: 2.5rem 0 1rem; }
+  .earlier-item { display: flex; gap: 1.25rem; padding: 1.1rem 0; border-bottom: 1px solid var(--border); }
+  .earlier-thumb { width: 128px; height: 80px; flex: none; object-fit: cover; background: #fff; }
+
   .about-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 3rem; align-items: start; }
   .about-text p { color: var(--muted); margin-bottom: 1rem; }
   .about-text p strong { color: var(--text); font-weight: 500; }
@@ -135,7 +179,12 @@
     .nav-links { margin-left: 0; gap: 1rem; flex-wrap: wrap; justify-content: center; }
     main { padding: 0 1.25rem 4rem; }
     .hero { padding: 3.5rem 0 2.5rem; }
-    .projects-grid, .about-grid { grid-template-columns: 1fr; }
+    .projects-grid, .about-grid, .feature-body { grid-template-columns: 1fr; }
+    .feature-body { gap: 1.5rem; padding: 1.25rem; }
+    .compare { aspect-ratio: 4 / 3; }
+    .scale { padding: 0.7rem 1.25rem; }
+    .scale-note { margin-left: 0; width: 100%; }
+    .earlier-thumb { width: 88px; height: 55px; }
     .about-grid { gap: 1.5rem; }
     .contact-row { flex-direction: column; }
     .pub-item { flex-direction: column; gap: 0.25rem; }
@@ -179,76 +228,133 @@
     <div class="section-header">
       <h2 class="section-title">Projects</h2>
     </div>
-    <div class="projects-grid">
+    <article class="feature">
+      <div class="compare">
+        <img src="img/thermal-clouds-photo.jpg" alt="Drone photograph of towers and streets in Barsha Heights, Dubai" width="1600" height="900">
+        <img class="compare-top" src="img/thermal-clouds-mrt.jpg" alt="The same photograph with the mean radiant temperature at pedestrian height drawn on the ground" width="1600" height="900">
+        <div class="compare-line" aria-hidden="true"><span></span></div>
+        <input type="range" min="0" max="100" value="60" aria-label="Move the divider between the heat map and the photograph">
+        <span class="compare-tag left">Radiant heat, 13:32</span>
+        <span class="compare-tag right">Photograph, 14:16</span>
+      </div>
+      <div class="scale"><span>40 °C</span><i></i><span>80 °C</span><span class="scale-note">Mean radiant temperature of a standing person</span></div>
+      <div class="feature-body">
+        <div class="feature-text">
+          <span class="project-year">2026 · Thermal Clouds · MIT Senseable City Lab</span>
+          <h3>At midday in Dubai, the radiant heat on a pedestrian ranges from 42 to 80 °C within two districts</h3>
+          <p class="project-desc">Heat on foot changes within meters. Simulations assume how surfaces behave, and instruments only sample single points.</p>
+          <p class="project-desc">We combined drone photographs, thermal images and surface properties into one 3D point cloud, then traced the radiation reaching a person back to the surfaces it comes from.</p>
+          <p class="project-desc">Shade explained 70% of the midday differences, and sand or asphalt was the largest source of radiation at 64% of places. Compared with black globe thermometers on the ground, the results were 0.4 °C higher on average. The map shows which surface to shade, cool or replace.</p>
+          <p class="project-desc">Paper coming soon.</p>
+        </div>
+        <div class="times">
+          <div class="times-stage">
+            <img src="img/thermal-clouds-0807.jpg" alt="Radiant heat on the streets of Barsha Heights at 08:07" width="1400" height="700" class="on">
+            <img src="img/thermal-clouds-1059.jpg" alt="Radiant heat on the streets of Barsha Heights at 10:59" width="1400" height="700">
+            <img src="img/thermal-clouds-1332.jpg" alt="Radiant heat on the streets of Barsha Heights at 13:32" width="1400" height="700">
+          </div>
+          <input type="range" min="0" max="2" step="1" value="0" aria-label="Time of day" aria-valuetext="08:07">
+          <div class="times-labels" aria-hidden="true"><span>08:07</span><span>10:59</span><span>13:32</span></div>
+          <p class="times-note"><span class="times-value">Typical radiant heat at 08:07: 46 °C</span></p>
+          <div class="scale times-scale"><span>20 °C</span><i></i><span>80 °C</span></div>
+          <a class="plink" href="https://matzefit.github.io/URF_Viewer_Dubai/" target="_blank" rel="noopener noreferrer">See what each surface contributes in the 3D viewer</a>
+        </div>
+      </div>
+    </article>
+    <div class="projects-grid projects-two">
       <div class="project-card">
-        <img class="project-thumb" src="img/rom-urban-climate.jpg" alt="Reference simulation, prediction and error maps of mean radiant temperature and wind speed on the UPC campus in Barcelona" width="800" height="500" loading="lazy">
-        <span class="project-year">2026</span>
-        <h3>Rapid Prediction of Human Perceived Microclimate with Reduced Order Models</h3>
-        <p class="project-desc">A reduced order model trained on twelve full day multiphysics simulations of a university campus in Barcelona. From five weather inputs it predicts sub-meter maps of mean radiant temperature, air temperature and wind speed in seconds instead of hours, with errors below 1 °C for the thermal fields and 0.17 m/s for wind speed. Published in Urban Climate.</p>
+        <div class="compare project-thumb">
+          <img src="img/rom-wind-prediction.jpg" alt="Wind speed on the university campus as predicted by the model" width="900" height="900" loading="lazy">
+          <img class="compare-top" src="img/rom-wind-simulation.jpg" alt="Wind speed on the same campus from the full simulation" width="900" height="900" loading="lazy">
+          <div class="compare-line" aria-hidden="true"><span></span></div>
+          <input type="range" min="0" max="100" value="50" aria-label="Move the divider between simulation and prediction">
+          <span class="compare-tag left">Wind, simulated</span>
+          <span class="compare-tag right">Predicted</span>
+        </div>
+        <span class="project-year">2026 · Urban Climate</span>
+        <h3>Street-level climate maps in seconds instead of hours</h3>
+        <p class="project-desc">Detailed microclimate simulations take hours, too slow for comparing design options.</p>
+        <p class="project-desc">This reduced order model was trained on twelve full-day simulations of a university campus in Barcelona and needs only five weather inputs.</p>
+        <p class="project-desc">It maps mean radiant temperature, air temperature and wind at sub-meter resolution, with errors below 1 °C for temperature and 0.17 m/s for wind speed.</p>
         <div class="project-links">
           <a href="https://www.sciencedirect.com/science/article/pii/S2212095526001306" class="plink" target="_blank" rel="noopener noreferrer">Paper</a>
         </div>
       </div>
       <div class="project-card">
-        <img class="project-thumb" src="img/rom-microclimate.jpg" alt="CFD ground truth vs. predicted mean radiant temperature and wind speed" width="800" height="500" loading="lazy">
-        <span class="project-year">2025</span>
-        <h3>Reduced Order Model for Urban Microclimate (Proof of Concept)</h3>
-        <p class="project-desc">Data-driven ML surrogate replacing CFD multiphysics simulations. Random Forest and Gradient Boosting regressors trained on ANSYS Fluent outputs predict air temperature, wind speed, and mean radiant temperature at sub-meter resolution from weather station inputs. Achieves ~200× speedup over full CFD.</p>
-        <div class="project-links">
-          <a href="pdfs/PIML_Project_Report-5.pdf" class="plink pdf" target="_blank" rel="noopener noreferrer">Report</a>
-          <a href="https://github.com/matzefit/ROM-UPC_BCN" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
-        </div>
-      </div>
-      <div class="project-card">
         <img class="project-thumb" src="img/building-function.jpg" alt="Aerial image tiles with predicted and actual building-use masks" width="800" height="500" loading="lazy">
-        <span class="project-year">2024</span>
-        <h3>Building Function Classification from Aerial Imagery, NYC</h3>
-        <p class="project-desc">U-Net semantic segmentation model classifying 12 building use types from NAIP RGB aerial imagery across NYC. Trained on 19k image-mask pairs derived from PLUTO land use data. Achieves IoU of 0.71 on test data.</p>
+        <span class="project-year">2024 · NYU Tandon</span>
+        <h3>Reading what buildings are used for from aerial images</h3>
+        <p class="project-desc">Many cities have no open map of what their buildings are used for.</p>
+        <p class="project-desc">Group project: a deep learning model (U-Net) based on 19,000 aerial images of New York City, labelled with public land use data.</p>
+        <p class="project-desc">It separates 12 building uses with an IoU of 0.71 on test data, from ordinary RGB imagery alone.</p>
         <div class="project-links">
           <a href="pdfs/_Spring_24__Deep_Learning___Final_Project-6-4.pdf" class="plink pdf" target="_blank" rel="noopener noreferrer">Report</a>
           <a href="https://github.com/matzefit/AIBuildingFunctionPredicition" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
       </div>
-      <div class="project-card">
-        <img class="project-thumb" src="img/resnet.jpg" alt="Grid of CIFAR-10 sample images, one column per class" width="800" height="500" loading="lazy">
-        <span class="project-year">2024</span>
-        <h3>ResNet for CIFAR-10 Classification Under 5M Parameters</h3>
-        <p class="project-desc">Custom ResNet architecture for image classification on CIFAR-10, built under a strict 5M trainable parameter budget. Systematic ablation across residual block configurations, data augmentation strategies, and training hyperparameters. Final model trained for 200 epochs and evaluated on a Kaggle competition test set.</p>
-        <div class="project-links">
-          <a href="https://github.com/matzefit/DL_Sp24_Miniproject" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+
+    <h3 class="earlier-title">Earlier work</h3>
+    <div class="pub-list">
+      <div class="earlier-item">
+        <img class="earlier-thumb" src="img/rom-microclimate.jpg" alt="CFD ground truth vs. predicted mean radiant temperature and wind speed" width="800" height="500" loading="lazy">
+        <div class="pub-content">
+          <span class="pub-tag">2025</span>
+          <p class="pub-title">Reduced Order Model for Urban Microclimate</p>
+          <p class="project-desc">Proof of concept for the Urban Climate paper. Cut a simulation time step from 25 minutes to 7 seconds.</p>
+          <div class="project-links">
+          <a href="pdfs/PIML_Project_Report-5.pdf" class="plink pdf" target="_blank" rel="noopener noreferrer">Report</a>
+          <a href="https://github.com/matzefit/ROM-UPC_BCN" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
         </div>
       </div>
-      <div class="project-card">
-        <img class="project-thumb" src="img/vistemp.jpg" alt="Street view images with semantic segmentation masks" width="800" height="500" loading="lazy">
-        <span class="project-year">2023</span>
-        <h3>VisTemp: Visual Air Temperature Prediction from Street View</h3>
-        <p class="project-desc">CNN model combining semantic segmentation and temperature regression on street view imagery. Trained on the Cityscapes dataset; achieves mean IoU above 0.7 and RMSE of 5.6°C. With <a href="https://varinaldi.notion.site/portfolio" target="_blank" rel="noopener noreferrer">V Rinaldi</a>.</p>
-        <div class="project-links">
+      <div class="earlier-item">
+        <img class="earlier-thumb" src="img/resnet.jpg" alt="Grid of CIFAR-10 sample images, one column per class" width="800" height="500" loading="lazy">
+        <div class="pub-content">
+          <span class="pub-tag">2024</span>
+          <p class="pub-title">ResNet for CIFAR-10 Under 5M Parameters</p>
+          <p class="project-desc">Image classification with a strict limit on model size.</p>
+          <div class="project-links">
+          <a href="https://github.com/matzefit/DL_Sp24_Miniproject" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+      </div>
+      <div class="earlier-item">
+        <img class="earlier-thumb" src="img/vistemp.jpg" alt="Street view images with semantic segmentation masks" width="800" height="500" loading="lazy">
+        <div class="pub-content">
+          <span class="pub-tag">2023</span>
+          <p class="pub-title">VisTemp: Air Temperature from Street View</p>
+          <p class="project-desc">Two-person project. Segmentation and temperature regression on street images.</p>
+          <div class="project-links">
           <a href="pdfs/CV VisTemp-report- Rinaldi_Fitzky-3.pdf" class="plink pdf" target="_blank" rel="noopener noreferrer">Report</a>
           <a href="https://github.com/matzefit/Streetview-Image-Decoding" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
         </div>
       </div>
-      <div class="project-card">
-        <img class="project-thumb" src="img/mold-risk.jpg" alt="Actual vs. predicted mold risk maps, NYC" width="800" height="500" loading="lazy">
-        <span class="project-year">2023</span>
-        <h3>Mold Risk Prediction & Respiratory Health in NYC Buildings</h3>
-        <p class="project-desc">Random Forest classifier trained on 750k NYC residential properties to predict building-level mold risk from structural characteristics, flood zone data, and 311 complaints. Derives a neighborhood-level Mold Risk Index validated against asthma ER visit rates via ElasticNet regression. Including the index improves R² from 0.59 to 0.68 for adult asthma rates.</p>
-        <div class="project-links">
+      <div class="earlier-item">
+        <img class="earlier-thumb" src="img/mold-risk.jpg" alt="Actual vs. predicted mold risk maps, NYC" width="800" height="500" loading="lazy">
+        <div class="pub-content">
+          <span class="pub-tag">2023</span>
+          <p class="pub-title">Mold Risk and Respiratory Health in NYC Buildings</p>
+          <p class="project-desc">Group project covering 750,000 properties. Includes a neighborhood mold index tested against asthma rates.</p>
+          <div class="project-links">
           <a href="pdfs/Final Report - ML For Cities-1.pdf" class="plink pdf" target="_blank" rel="noopener noreferrer">Report</a>
           <a href="https://github.com/bbonczak/Predicting-mold-risk-in-the-building-stock-of-NYC" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
         </div>
       </div>
-      <div class="project-card">
-        <img class="project-thumb" src="img/covid-energy.jpg" alt="Map of building energy use change by census tract, NYC" width="800" height="500" loading="lazy">
-        <span class="project-year">2022</span>
-        <h3>COVID-19 Impact on Building Energy Usage, NYC</h3>
-        <p class="project-desc">Geospatial analysis of building energy consumption changes between 2019 and 2020 across NYC census tracts. ElasticNet regression and dominance analysis identify building volume, density, and daytime population as dominant predictors. Finds significant reduction in office and school energy use attributable to stay-at-home orders.</p>
-        <div class="project-links">
+      <div class="earlier-item">
+        <img class="earlier-thumb" src="img/covid-energy.jpg" alt="Map of building energy use change by census tract, NYC" width="800" height="500" loading="lazy">
+        <div class="pub-content">
+          <span class="pub-tag">2022</span>
+          <p class="pub-title">COVID-19 Impact on Building Energy Usage, NYC</p>
+          <p class="project-desc">Group project on how building energy use changed between 2019 and 2020, by census tract.</p>
+          <div class="project-links">
           <a href="pdfs/ElectricityUseCovid.pdf" class="plink pdf" target="_blank" rel="noopener noreferrer">Report</a>
           <a href="https://github.com/matzefit/ElectricityUseCovidNYC" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
         </div>
       </div>
-      
     </div>
   </section>
 
@@ -258,15 +364,14 @@
     </div>
     <div class="about-grid">
       <div class="about-text">
-        <p>I am a Postdoctoral Research Fellow at the <a href="https://senseabledubai.mit.edu/" target="_blank" rel="noopener noreferrer">MIT Senseable City Lab</a>, based in Dubai at the Dubai Future Foundation. I completed my PhD in Urban Systems at NYU Tandon in 2026.</p>
-        <p>My research looks at how the built environment shapes human thermal comfort. I combine thermal infrared imaging, 3D reconstruction, physics-based simulation and machine learning to measure and map heat exposure at street level.</p>
-        <p>Before this I worked on research projects in Germany, Singapore, Abu Dhabi and New York, building urban energy models, running CFD simulations of airflow and heat in cities, and applying remote sensing and deep learning to environmental monitoring.</p>
+        <p>Postdoctoral Research Fellow at the <a href="https://senseabledubai.mit.edu/" target="_blank" rel="noopener noreferrer">MIT Senseable City Lab</a>, based at the Dubai Future Foundation. Current work focuses on outdoor heat in Dubai and how streets, buildings and materials affect thermal comfort.</p>
+        <p>Background in surveying and geoinformatics from HfT Stuttgart, followed by a PhD in Urban Systems at NYU Tandon. Earlier research on building energy, airflow and urban climate in Germany, Singapore, Abu Dhabi and New York.</p>
       </div>
       <div>
         <div class="about-stats">
           <div class="stat-row">
             <p class="stat-label">Postdoc</p>
-            <p class="stat-value">MIT Senseable City Lab, Dubai</p>
+            <p class="stat-value">MIT Senseable City Lab, Dubai, since 2026</p>
           </div>
           <div class="stat-row">
             <p class="stat-label">PhD</p>
@@ -281,6 +386,10 @@
             <p class="stat-value">Land Surveying & Geoinformatics, HfT Stuttgart, 2018</p>
           </div>
           <div class="stat-row">
+            <p class="stat-label">Tools</p>
+            <p class="stat-value">Python, PyTorch, PostGIS, QGIS, Google Earth Engine, Pix4D, ANSYS Fluent</p>
+          </div>
+          <div class="stat-row">
             <p class="stat-label">Languages</p>
             <p class="stat-value">German (native) · English (fluent) · French (basic)</p>
           </div>
@@ -291,9 +400,9 @@
 
   <section id="publications">
     <div class="section-header">
-      <h2 class="section-title">Publications</h2>
+      <h2 class="section-title">Selected publications and talks</h2>
     </div>
-      <div class="pub-list">
+    <div class="pub-list">
         <div class="pub-item">
           <span class="pub-year">2026</span>
           <div class="pub-content">
@@ -314,18 +423,6 @@
             <a href="https://doi.org/10.1016/j.uclim.2026.102899" class="pub-doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
           </div>
         </div>
-
-      <div class="pub-item">
-        <span class="pub-year">2026</span>
-        <div class="pub-content">
-          <span class="pub-tag tag-conference">Conference</span>
-          <p class="pub-title">On the Prediction of Failure of Power Transmission Lines in Complex Islanded Tropical Terrains</p>
-          <p class="pub-authors">BVM Cruz, JP Montoya, FB Oppong, V Gade, N Vargas, M Fitzky et al.</p>
-          <p class="pub-venue">106th AMS Annual Meeting</p>
-          <a href="https://ams.confex.com/ams/106ANNUAL/meetingapp.cgi/Paper/469229" class="pub-doi" target="_blank" rel="noopener noreferrer">Abstract ↗</a>
-        </div>
-      </div>
-
       <div class="pub-item">
         <span class="pub-year">2026</span>
         <div class="pub-content">
@@ -336,7 +433,6 @@
           <a href="https://www.proquest.com/openview/218204f28a2ce67aef2d45be4dcef166/1.pdf?cbl=18750&diss=y&pq-origsite=gscholar" class="pub-doi" target="_blank" rel="noopener noreferrer">ProQuest ↗</a>
         </div>
       </div>
-
       <div class="pub-item">
         <span class="pub-year">2025</span>
         <div class="pub-content">
@@ -347,18 +443,6 @@
           <a href="https://doi.org/10.1016/j.enbuild.2025.116161" class="pub-doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
         </div>
       </div>
-
-      <div class="pub-item">
-        <span class="pub-year">2025</span>
-        <div class="pub-content">
-          <span class="pub-tag tag-journal">Journal</span>
-          <p class="pub-title">Climate Action in Islanded Jurisdictions: A Comparative Case Study of Renewable Portfolio Standards in Puerto Rico and Hawaii</p>
-          <p class="pub-authors">R Brenner, M Fitzky, K Hertz, T Lan, V Rinaldi, A Vadali, M Ghandehari</p>
-          <p class="pub-venue">Energy Strategy Reviews 62, 101946</p>
-          <a href="https://doi.org/10.1016/j.esr.2025.101946" class="pub-doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
-        </div>
-      </div>
-
       <div class="pub-item">
         <span class="pub-year">2025</span>
         <div class="pub-content">
@@ -369,7 +453,30 @@
           <a href="https://meetingorganizer.copernicus.org/ICUC12/ICUC12-561.html" class="pub-doi" target="_blank" rel="noopener noreferrer">Abstract ↗</a>
         </div>
       </div>
-
+    </div>
+    <details class="pub-more">
+      <summary>Show 9 more</summary>
+      <div class="pub-list">
+      <div class="pub-item">
+        <span class="pub-year">2026</span>
+        <div class="pub-content">
+          <span class="pub-tag tag-conference">Conference</span>
+          <p class="pub-title">On the Prediction of Failure of Power Transmission Lines in Complex Islanded Tropical Terrains</p>
+          <p class="pub-authors">BVM Cruz, JP Montoya, FB Oppong, V Gade, N Vargas, M Fitzky et al.</p>
+          <p class="pub-venue">106th AMS Annual Meeting</p>
+          <a href="https://ams.confex.com/ams/106ANNUAL/meetingapp.cgi/Paper/469229" class="pub-doi" target="_blank" rel="noopener noreferrer">Abstract ↗</a>
+        </div>
+      </div>
+      <div class="pub-item">
+        <span class="pub-year">2025</span>
+        <div class="pub-content">
+          <span class="pub-tag tag-journal">Journal</span>
+          <p class="pub-title">Climate Action in Islanded Jurisdictions: A Comparative Case Study of Renewable Portfolio Standards in Puerto Rico and Hawaii</p>
+          <p class="pub-authors">R Brenner, M Fitzky, K Hertz, T Lan, V Rinaldi, A Vadali, M Ghandehari</p>
+          <p class="pub-venue">Energy Strategy Reviews 62, 101946</p>
+          <a href="https://doi.org/10.1016/j.esr.2025.101946" class="pub-doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
+        </div>
+      </div>
       <div class="pub-item">
         <span class="pub-year">2025</span>
         <div class="pub-content">
@@ -380,7 +487,6 @@
           <a href="https://meetingorganizer.copernicus.org/ICUC12/ICUC12-545.html" class="pub-doi" target="_blank" rel="noopener noreferrer">Abstract ↗</a>
         </div>
       </div>
-
       <div class="pub-item">
         <span class="pub-year">2024</span>
         <div class="pub-content">
@@ -391,7 +497,6 @@
           <a href="https://ui.adsabs.harvard.edu/abs/2024AMS...10439880F/abstract" class="pub-doi" target="_blank" rel="noopener noreferrer">Abstract ↗</a>
         </div>
       </div>
-
       <div class="pub-item">
         <span class="pub-year">2022</span>
         <div class="pub-content">
@@ -402,7 +507,6 @@
           <a href="https://www.researchgate.net/profile/Volker-Coors/publication/391438902_Comparative_analysis_of_different_methodologies_and_datasets_for_Energy_Performance_Labelling_of_buildings_ELISE_Energy_and_Location_Applications_Final_Report/links/6817a3abdf0e3f544f51de61/Comparative-analysis-of-different-methodologies-and-datasets-for-Energy-Performance-Labelling-of-buildings-ELISE-Energy-and-Location-Applications-Final-Report.pdf" class="pub-doi" target="_blank" rel="noopener noreferrer">PDF ↗</a>
         </div>
       </div>
-
       <div class="pub-item">
         <span class="pub-year">2020</span>
         <div class="pub-content">
@@ -413,7 +517,6 @@
           <a href="https://doi.org/10.1051/e3sconf/202017102009" class="pub-doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
         </div>
       </div>
-
       <div class="pub-item">
         <span class="pub-year">2019</span>
         <div class="pub-content">
@@ -423,7 +526,6 @@
           <p class="pub-venue">HfT Stuttgart, M.Sc. Photogrammetry & Geoinformatics</p>
         </div>
       </div>
-
       <div class="pub-item">
         <span class="pub-year">2018</span>
         <div class="pub-content">
@@ -434,7 +536,6 @@
           <a href="https://ieeexplore.ieee.org/abstract/document/8612382?casa_token=UL3GrHjB1HQAAAAA:sdory65BChwnx0YUBvdnL6BYuTjrHW4tPp6OLwhCmXVeSsmTn_q-C-oKR8vzCR9hdO4vlEVInpE" class="pub-doi" target="_blank" rel="noopener noreferrer">DOI ↗</a>
         </div>
       </div>
-
       <div class="pub-item">
         <span class="pub-year">2018</span>
         <div class="pub-content">
@@ -444,25 +545,22 @@
           <p class="pub-venue">HfT Stuttgart, B.Eng. Vermessung & Geoinformatik</p>
         </div>
       </div>
-
-    </div>
+      </div>
+    </details>
   </section>
 
   <section id="contact">
     <div class="section-header">
       <h2 class="section-title">Contact</h2>
     </div>
+    <p class="contact-note">For collaborations, talks or other inquiries, my email and profiles are below.</p>
     <div class="contact-row">
-      <a href="mailto:matthias.fitzky@nyu.edu" class="contact-item">
+      <a href="mailto:mfitzky@mit.edu" class="contact-item">
         <span class="contact-type">Email</span>
-        <span class="contact-val">matthias.fitzky@nyu.edu</span>
+        <span class="contact-val">mfitzky@mit.edu</span>
       </a>
       <a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/matthias-fitzky-phd-268ab3139/" class="contact-item">
         <span class="contact-type">LinkedIn</span>
-        <span class="contact-val">Profile ↗</span>
-      </a>
-      <a target="_blank" rel="noopener noreferrer" href="https://www.xing.com/profile/Matthias_Fitzky/web_profiles" class="contact-item">
-        <span class="contact-type">Xing</span>
         <span class="contact-val">Profile ↗</span>
       </a>
       <a target="_blank" rel="noopener noreferrer" href="https://github.com/matzefit" class="contact-item">
@@ -484,5 +582,23 @@
   <p>Matthias Fitzky, Ph.D.</p>
   <p>2026</p>
 </footer>
+<script>
+  document.querySelectorAll('.compare').forEach(function (box) {
+    const input = box.querySelector('input');
+    const move = function () { box.style.setProperty('--pos', input.value + '%'); };
+    input.addEventListener('input', move);
+    move();
+  });
+  document.querySelectorAll('.times').forEach(function (box) {
+    const input = box.querySelector('input');
+    const steps = [['08:07', 46], ['10:59', 70], ['13:32', 75]];
+    input.addEventListener('input', function () {
+      const step = steps[input.value];
+      box.querySelectorAll('.times-stage img').forEach(function (img, i) { img.classList.toggle('on', i === +input.value); });
+      box.querySelector('.times-value').textContent = 'Typical radiant heat at ' + step[0] + ': ' + step[1] + ' °C';
+      input.setAttribute('aria-valuetext', step[0]);
+    });
+  });
+</script>
 </body>
 </html>
