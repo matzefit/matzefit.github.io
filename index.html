@@ -108,6 +108,7 @@
   .project-desc { font-size: 14px; color: var(--muted); line-height: 1.6; flex: 1; }
   .project-links { display: flex; gap: 16px; }
   .plink, .pub-doi { font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
+  .plink.live { color: var(--text); text-decoration-color: var(--muted); }
   .plink:hover, .pub-doi:hover { color: var(--text); text-decoration-color: currentColor; }
 
   .feature { border: 1px solid var(--border); border-bottom: 0; }
@@ -145,6 +146,7 @@
   .earlier-title { font-size: 15px; font-weight: 600; margin: 2.5rem 0 1rem; }
   .earlier-item { display: flex; gap: 1.25rem; padding: 1.1rem 0; border-bottom: 1px solid var(--border); }
   .earlier-thumb { width: 128px; height: 80px; flex: none; object-fit: cover; background: #fff; }
+  a > .earlier-thumb { background: none; display: block; }
 
   .about-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 3rem; align-items: start; }
   .about-text p { color: var(--muted); margin-bottom: 1rem; }
@@ -277,17 +279,19 @@
         <p class="project-desc">This reduced order model was trained on twelve full-day simulations of a university campus in Barcelona and needs only five weather inputs.</p>
         <p class="project-desc">It maps mean radiant temperature, air temperature and wind at sub-meter resolution, with errors below 1 °C for temperature and 0.17 m/s for wind speed.</p>
         <div class="project-links">
+          <a href="projects/campus/" class="plink live">Open the interactive 3D model</a>
           <a href="https://www.sciencedirect.com/science/article/pii/S2212095526001306" class="plink" target="_blank" rel="noopener noreferrer">Paper</a>
         </div>
       </div>
       <div class="project-card">
-        <img class="project-thumb" src="img/building-function.jpg" alt="Aerial image tiles with predicted and actual building-use masks" width="800" height="500" loading="lazy">
+        <a href="projects/building-use/"><img class="project-thumb" src="img/building-use-map.jpg" alt="Aerial photo of Staten Island next to the building uses marked by the network" width="800" height="500" loading="lazy"></a>
         <span class="project-year">2024 · NYU Tandon</span>
         <h3>Reading what buildings are used for from aerial images</h3>
         <p class="project-desc">Many cities have no open map of what their buildings are used for.</p>
         <p class="project-desc">Group project: a deep learning model (U-Net) based on 19,000 aerial images of New York City, labelled with public land use data.</p>
         <p class="project-desc">It separates 12 building uses with an IoU of 0.71 on test data, from ordinary RGB imagery alone.</p>
         <div class="project-links">
+          <a href="projects/building-use/" class="plink live">Open the interactive map</a>
           <a href="pdfs/_Spring_24__Deep_Learning___Final_Project-6-4.pdf" class="plink pdf" target="_blank" rel="noopener noreferrer">Report</a>
           <a href="https://github.com/matzefit/AIBuildingFunctionPredicition" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
@@ -309,12 +313,13 @@
         </div>
       </div>
       <div class="earlier-item">
-        <img class="earlier-thumb" src="img/resnet.jpg" alt="Grid of CIFAR-10 sample images, one column per class" width="800" height="500" loading="lazy">
+        <a href="projects/cifar10/"><img class="earlier-thumb" src="img/resnet.jpg" alt="Grid of CIFAR-10 sample images, one column per class" width="800" height="500" loading="lazy"></a>
         <div class="pub-content">
           <span class="pub-tag">2024</span>
           <p class="pub-title">ResNet for CIFAR-10 Under 5M Parameters</p>
-          <p class="project-desc">Image classification with a strict limit on model size.</p>
+          <p class="project-desc">Image classification with a strict limit on model size. 94.1% correct on the test images.</p>
           <div class="project-links">
+          <a href="projects/cifar10/" class="plink live">Try it in the browser</a>
           <a href="https://github.com/matzefit/DL_Sp24_Miniproject" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
         </div>
@@ -332,24 +337,26 @@
         </div>
       </div>
       <div class="earlier-item">
-        <img class="earlier-thumb" src="img/mold-risk.jpg" alt="Actual vs. predicted mold risk maps, NYC" width="800" height="500" loading="lazy">
+        <a href="projects/mold/"><img class="earlier-thumb" src="img/mold-map.jpg" alt="Map of mold violations per household in New York neighbourhoods" width="800" height="500" loading="lazy"></a>
         <div class="pub-content">
           <span class="pub-tag">2023</span>
           <p class="pub-title">Mold Risk and Respiratory Health in NYC Buildings</p>
           <p class="project-desc">Group project covering 750,000 properties. Includes a neighborhood mold index tested against asthma rates.</p>
           <div class="project-links">
+          <a href="projects/mold/" class="plink live">Open the interactive map</a>
           <a href="pdfs/Final Report - ML For Cities-1.pdf" class="plink pdf" target="_blank" rel="noopener noreferrer">Report</a>
           <a href="https://github.com/bbonczak/Predicting-mold-risk-in-the-building-stock-of-NYC" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
         </div>
       </div>
       <div class="earlier-item">
-        <img class="earlier-thumb" src="img/covid-energy.jpg" alt="Map of building energy use change by census tract, NYC" width="800" height="500" loading="lazy">
+        <a href="projects/energy/"><img class="earlier-thumb" src="img/covid-energy-map.jpg" alt="Map of New York buildings coloured by change in energy use" width="800" height="500" loading="lazy"></a>
         <div class="pub-content">
           <span class="pub-tag">2022</span>
           <p class="pub-title">COVID-19 Impact on Building Energy Usage, NYC</p>
-          <p class="project-desc">Group project on how building energy use changed between 2019 and 2020, by census tract.</p>
+          <p class="project-desc">Group project on how building energy use changed between 2019 and 2020. The interactive map follows 19,458 buildings.</p>
           <div class="project-links">
+          <a href="projects/energy/" class="plink live">Open the interactive map</a>
           <a href="pdfs/ElectricityUseCovid.pdf" class="plink pdf" target="_blank" rel="noopener noreferrer">Report</a>
           <a href="https://github.com/matzefit/ElectricityUseCovidNYC" class="plink repo" target="_blank" rel="noopener noreferrer">GitHub</a>
           </div>
@@ -384,10 +391,6 @@
           <div class="stat-row">
             <p class="stat-label">B.Eng.</p>
             <p class="stat-value">Land Surveying & Geoinformatics, HfT Stuttgart, 2018</p>
-          </div>
-          <div class="stat-row">
-            <p class="stat-label">Tools</p>
-            <p class="stat-value">Python, PyTorch, PostGIS, QGIS, Google Earth Engine, Pix4D, ANSYS Fluent</p>
           </div>
           <div class="stat-row">
             <p class="stat-label">Languages</p>

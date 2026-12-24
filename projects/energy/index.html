@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Energy use in New York buildings, 2019 to 2020 | Matthias Fitzky</title>
+<meta name="description" content="Interactive map of how energy use changed in 19,458 New York buildings during the first year of COVID-19.">
+<meta property="og:title" content="Energy use in New York buildings, 2019 to 2020">
+<meta property="og:description" content="Interactive map of how energy use changed in 19,458 New York buildings during the first year of COVID-19.">
+<meta property="og:image" content="https://matzefit.github.io/img/project-energy.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0BE03EC8NW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-0BE03EC8NW');
+</script>
+<link rel="stylesheet" href="../shared/page.css">
+<style>
+  .stage { height: 640px; }
+  #bars { display: grid; gap: 2px; margin-top: 10px; }
+  #bars button { display: grid; grid-template-columns: 1fr 52px; gap: 2px 10px; text-align: left; padding: 7px 10px; margin: 0 -10px; border-radius: 6px; font-size: 13.5px; }
+  #bars button:hover { background: var(--bg2); }
+  #bars button[aria-pressed="true"] { background: var(--bg2); box-shadow: inset 0 0 0 1px var(--border); }
+  #bars .n i { font-style: normal; color: var(--muted); font-size: 12px; margin-left: 5px; }
+  #bars .p { text-align: right; font-variant-numeric: tabular-nums; }
+  #bars .t { grid-column: 1 / -1; position: relative; height: 8px; }
+  #bars .t b { position: absolute; top: 0; height: 8px; border-radius: 0 4px 4px 0; }
+  #bars .t b.neg { border-radius: 4px 0 0 4px; }
+  #bars .t::after { content: ""; position: absolute; top: -2px; bottom: -2px; left: var(--zero); width: 1px; background: var(--muted); }
+  .over { position: absolute; left: 12px; bottom: 12px; width: 210px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 9px 12px; }
+  #map { height: 100%; position: relative; }
+  @media (max-width: 860px) { .stage { height: auto; } #map { height: 400px; } .over { position: static; width: auto; border: 0; border-top: 1px solid var(--border); border-radius: 0; } }
+</style>
+</head>
+<body>
+<nav><a href="../../index.html">Matthias Fitzky</a><button id="theme-toggle">Light</button></nav>
+<main>
+  <p class="meta">2022 · NYU Tandon · Group project</p>
+  <h1>Energy use in New York buildings, 2019 to 2020</h1>
+  <p class="intro">In the first year of COVID-19 the typical New York hotel used 16% less energy and the typical office 12% less. Apartment buildings used about as much as the year before. Each dot is one large building.</p>
+  <div class="cols">
+    <div class="stage">
+      <div id="map"></div>
+      <div class="over legend"><span>Change in energy use</span><div class="ramp" id="ramp"></div><div class="ends"><span>-50%</span><span>0</span><span>+50%</span></div></div>
+    </div>
+    <div>
+      <p id="say"></p>
+      <div id="bars" role="group" aria-label="Building type"></div>
+      <p class="note" style="margin-top:12px">Bars show the typical (median) change. Select a type to filter the map.</p>
+    </div>
+  </div>
+  <div class="text">
+    <h2>About the data</h2>
+    <p>Owners of large buildings in New York report their yearly energy use to the city under Local Law 84. The map compares the 2019 and 2020 reports of the same building, adjusted for weather, because 2020 was milder. Without that adjustment apartment buildings would appear to have saved 6%.</p>
+    <p>The original project compared census tracts and tested which local conditions explain energy use. This page is a new version that follows individual buildings.</p>
+    <details><summary>Table with all building types</summary><table id="table"></table></details>
+    <div class="links"><a href="../../pdfs/ElectricityUseCovid.pdf" target="_blank" rel="noopener">Report</a><a href="https://github.com/matzefit/ElectricityUseCovidNYC" target="_blank" rel="noopener">GitHub</a><a href="../../index.html#projects">All projects</a></div>
+    <p class="note" style="margin-top:1.5rem">Reports with missing values, a floor area that changed by more than 5%, or a change in energy use above 75% are left out as likely reporting errors. Source: NYC Open Data, Local Law 84 disclosures for 2019 and 2020.</p>
+  </div>
+</main>
+<footer>Matthias Fitzky · <a href="mailto:mfitzky@mit.edu">mfitzky@mit.edu</a></footer>
+<script src="../shared/page.js"></script>
+<script src="../shared/nyc-areas.js"></script>
+<script src="../shared/nyc-map.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  var D = ENERGY, X = unpack(D.x, Int16Array), Y = unpack(D.y, Int16Array), C = unpack(D.r, Int8Array), G = unpack(D.g), K = unpack(D.k, Uint16Array);
+  var sel = -1, hot = -1, ramp, order = D.groups.map(function (g, i) { return i; }).sort(function (a, b) { return (a === 8) - (b === 8) || D.groups[a].med - D.groups[b].med; });
+  var pc = function (v) { var r = Math.round(v * 100); return (r > 0 ? '+' : r < 0 ? '-' : '') + Math.abs(r) + '%'; };
+  function colors() {
+    var light = document.body.classList.contains('light');
+    ramp = mixer(light ? ['#1757ac', '#338ced', '#c9c9c9', '#ec4647', '#a81f24'] : ['#519ced', '#338ced', '#5c5c5c', '#eb6263', '#f59a9b']);
+    document.getElementById('ramp').style.background = 'linear-gradient(90deg,' + [0, .25, .5, .75, 1].map(function (t) { return 'rgb(' + ramp(t) + ')'; }).join(',') + ')';
+  }
+  function rad(i, k) { return Math.max(1.1, Math.min(9, Math.sqrt(K[i] / 100) * .75)) * Math.pow(k, .45) * (innerWidth < 860 ? .7 : 1); }
+  colors();
+  var map = NycMap(document.getElementById('map'), {
+    draw: function (ctx, W, H, k) {
+      var lut = []; for (var c = -75; c <= 75; c++) lut.push('rgb(' + ramp(c / 100 + .5) + ')');
+      ctx.globalAlpha = .85;
+      for (var i = 0; i < D.n; i++) {
+        if (sel >= 0 && G[i] !== sel) continue;
+        var p = map.screen(X[i], Y[i]); if (p[0] < -9 || p[1] < -9 || p[0] > W + 9 || p[1] > H + 9) continue;
+        ctx.fillStyle = lut[C[i] + 75]; ctx.beginPath(); ctx.arc(p[0], p[1], rad(i, k), 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (hot >= 0) { var q = map.screen(X[hot], Y[hot]); ctx.strokeStyle = cssVar('--text'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], rad(hot, k) + 2.5, 0, 6.283); ctx.stroke(); }
+    },
+    hover: function (e, sx, sy) {
+      var w = map.world(sx, sy), b = -1, d = Math.pow(14 / map.scale(), 2);
+      for (var i = 0; i < D.n; i++) { if (sel >= 0 && G[i] !== sel) continue; var q = (X[i] - w[0]) * (X[i] - w[0]) + (Y[i] - w[1]) * (Y[i] - w[1]); if (q <= d) { d = q; b = i; } }
+      if (b !== hot) { hot = b; map.redraw(); }
+      if (b < 0) return showTip();
+      var a = map.areaAt(sx, sy), gwh = K[b] / 100;
+      showTip(e, '<b>' + pc(C[b] / 100) + '</b> ' + ['Apartment building', 'Office', 'School', 'Hotel', 'Shop', 'University building', 'Warehouse or industry', 'Hospital', 'Other building'][G[b]] + '<br><i>' + (gwh < 10 ? gwh.toFixed(1) : Math.round(gwh)) + ' GWh in 2019' + (a >= 0 ? '<br>' + NYC[a].n : '') + '</i>');
+    },
+    leave: function () { hot = -1; showTip(); map.redraw(); }
+  });
+  var box = document.getElementById('bars'), lo = -.18, hi = .02, pos = function (v) { return (v - lo) / (hi - lo) * 100; };
+  box.style.setProperty('--zero', pos(0) + '%');
+  function row(i) {
+    var g = i < 0 ? { n: 'All buildings', c: D.all.c, med: D.all.med } : D.groups[i], b = document.createElement('button'), n = Math.abs(g.med) < .005 ? 0 : g.med;
+    b.innerHTML = '<span class="n">' + (g.n === 'Homes' ? 'Apartment buildings' : g.n) + '<i>' + g.c.toLocaleString('en') + '</i></span><span class="p">' + pc(g.med) + '</span><span class="t"><b class="' + (n < 0 ? 'neg' : '') + '" style="left:' + pos(Math.min(0, n)) + '%;width:' + Math.abs(pos(n) - pos(0)) + '%;background:var(--accent)"></b></span>';
+    b.setAttribute('aria-pressed', i === sel);
+    b.onclick = function () { sel = i; hot = -1; press(box, b); say(); map.redraw(); };
+    box.appendChild(b);
+  }
+  row(-1); order.forEach(row);
+  function say() {
+    var g = sel < 0 ? D.all : D.groups[sel];
+    document.getElementById('say').textContent = Math.round(g.less * 100) + '% of these ' + g.c.toLocaleString('en') + ' buildings used less energy in 2020 than in 2019.';
+  }
+  say();
+  document.getElementById('table').innerHTML = '<tr><th>Type</th><th>Buildings</th><th>Median change</th><th>Without weather adjustment</th><th>Used less</th></tr>' + order.map(function (i) { var g = D.groups[i]; return '<tr><td>' + (g.n === 'Homes' ? 'Apartment buildings' : g.n) + '</td><td>' + g.c.toLocaleString('en') + '</td><td>' + pc(g.med) + '</td><td>' + pc(g.raw) + '</td><td>' + Math.round(g.less * 100) + '%</td></tr>'; }).join('');
+  window.addEventListener('themechange', function () { colors(); map.redraw(); });
+})();
+</script>
+</body>
+</html>

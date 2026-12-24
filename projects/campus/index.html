@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Street-level climate on a campus | Matthias Fitzky</title>
+<meta name="description" content="Interactive 3D model of radiant heat, air temperature and wind on a Barcelona university campus.">
+<meta property="og:title" content="Street-level climate on a campus">
+<meta property="og:description" content="Interactive 3D model of radiant heat, air temperature and wind on a Barcelona university campus.">
+<meta property="og:image" content="https://matzefit.github.io/img/project-campus.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0BE03EC8NW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-0BE03EC8NW');
+</script>
+<link rel="stylesheet" href="../shared/page.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<style>
+  .stage { height: 600px; }
+  .stage canvas { touch-action: none; cursor: grab; }
+  .panel { display: grid; gap: 16px; }
+  .panel hr { border: 0; border-top: 1px solid var(--border); }
+  .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+  .over { position: absolute; left: 12px; bottom: 12px; width: 220px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 9px 12px; }
+  .over .v { font-size: 13px; color: var(--text); }
+  #compass { position: absolute; right: 12px; top: 12px; width: 76px; height: 76px; }
+  #cmp { position: absolute; left: 12px; top: 12px; background: var(--bg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chips .btn { font-size: 12.5px; padding: 4px 10px; }
+  .chips .btn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  #far:empty { display: none; }
+  @media (max-width: 860px) { .cols > div:first-child { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0; } .stage { height: min(48vh, 400px); } .over { width: 180px; padding: 7px 10px; } #compass { width: 60px; height: 60px; } }
+</style>
+</head>
+<body>
+<nav><a href="../../index.html">Matthias Fitzky</a><button id="theme-toggle">Light</button></nav>
+<main>
+  <p class="meta">2026 · Urban Climate · Reduced order model</p>
+  <h1>Street-level climate on a campus, in milliseconds</h1>
+  <p class="intro">Simulating heat and wind around buildings normally takes hours. A model trained on finished simulations gives a close estimate right away. Pick a day, move the sliders and the map of the UPC campus in Barcelona updates.</p>
+
+  <div class="cols">
+    <div>
+      <div class="bar">
+        <div class="seg" id="vars" role="group" aria-label="Shown on the ground">
+          <button data-v="MRT" aria-pressed="true">Radiant heat</button><button data-v="AT" aria-pressed="false">Air temperature</button><button data-v="WS" aria-pressed="false">Wind speed</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="seg" id="cmp" role="group" aria-label="Compare" hidden>
+          <button data-m="model" aria-pressed="true">Model</button><button data-m="sim" aria-pressed="false">Simulation</button><button data-m="diff" aria-pressed="false">Difference</button>
+        </div>
+        <svg id="compass" viewBox="-38 -38 76 76" aria-label="Wind direction and north">
+          <circle r="27" fill="var(--bg)" stroke="var(--border)"/>
+          <g id="north"><text y="-29" text-anchor="middle" font-size="10" fill="var(--muted)">N</text></g>
+          <g id="arrow"><path d="M0 -19 V15" stroke="var(--accent)" stroke-width="3" fill="none"/><path d="M-6 9 L0 20 L6 9 Z" fill="var(--accent)"/></g>
+        </svg>
+        <div class="over legend"><span id="lname">Mean radiant temperature</span><div class="ramp" id="ramp"></div><div class="ends"><span id="lo"></span><span id="hi"></span></div><div class="v" id="avg"></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row"><select id="day" aria-label="Day"></select><button class="btn" id="play">Play the day</button></div>
+      <label class="field"><span>Hour <output id="o0"></output></span><input type="range" id="s0" min="1" max="24" step="1"></label>
+      <hr>
+      <label class="field"><span>Wind speed <output id="o1"></output></span><input type="range" id="s1" step="0.1"></label>
+      <label class="field"><span>Wind from <output id="o2"></output></span><input type="range" id="s2" min="0" max="355" step="5"></label>
+      <label class="field"><span>Sun <output id="o3"></output></span><input type="range" id="s3" min="0" step="1"></label>
+      <label class="field"><span>Weather station temperature <output id="o4"></output></span><input type="range" id="s4" step="0.1"></label>
+      <div class="row"><button class="btn" id="reset">Use the measured weather</button><span class="note" id="ms"></span></div>
+      <p class="note" id="far" role="status"></p>
+      <div><p class="note">Compare with simulated hours the model has never seen:</p><div class="chips" id="held"></div></div>
+    </div>
+  </div>
+
+  <div class="text">
+    <h2>How it works</h2>
+    <p>The training data covers 12 days between March and July 2024, simulated hour by hour in three dimensions. The maps are compressed into a few typical patterns, and a regression model learns how strongly each pattern appears for a given hour, wind, sun and temperature. This page runs a compact version of the published model in the browser, so its errors differ slightly from the paper.</p>
+    <h2>How close it gets</h2>
+    <p id="acc"></p>
+    <p class="note">For a whole day the model has not seen, errors are roughly 1.5 to 3 times larger. Weather far from the 12 simulated days is less reliable.</p>
+    <div class="links"><a href="https://www.sciencedirect.com/science/article/pii/S2212095526001306" target="_blank" rel="noopener">Paper in Urban Climate</a><a href="../../index.html#projects">All projects</a></div>
+    <p class="note" style="margin-top:1.5rem">Ground values are averaged to cells of about 1.6 m. Hours are close to solar time, one to two hours behind the clock in Barcelona. Building heights are approximate, from floor counts in OpenStreetMap (© OpenStreetMap contributors, ODbL).</p>
+  </div>
+</main>
+<footer>Matthias Fitzky · <a href="mailto:mfitzky@mit.edu">mfitzky@mit.edu</a></footer>
+<script src="../shared/page.js"></script>
+<script src="data.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $ = id => document.getElementById(id), R = window.ROM, N = R.n;
+
+// ---- model: pattern scores from a Gaussian process, then mean + sum(score * pattern)
+const bits = unpack(R.valid), cell = new Int32Array(N * N).fill(-1);
+for (let i = 0, k = 0; i < N * N; i++) if (bits[i >> 3] >> (7 - (i & 7)) & 1) cell[i] = k++;
+const Xtr = unpack(R.Xtr, Float32Array), M = {};
+for (const v in R.v) { const r = R.v[v]; M[v] = { ...r, basis: unpack(r.basis, Int8Array), mean: unpack(r.mean, Uint16Array), par: unpack(r.par, Float32Array), alpha: unpack(r.alpha, Float32Array) }; }
+const scaled = x => { const h = x[0] * Math.PI / 12, w = x[2] * Math.PI / 180; return [Math.sin(h), Math.cos(h), x[1], Math.sin(w), Math.cos(w), x[3], x[4]].map((q, i) => (q - R.mu[i]) / R.sd[i]); };
+function predict(v, x) {
+  const m = M[v], a = scaled(x), out = new Float32Array(R.nv), d = (m.m1 - m.m0) / 65535;
+  for (let i = 0; i < R.nv; i++) out[i] = m.m0 + m.mean[i] * d;
+  for (let k = 0; k < m.K; k++) {
+    let s = 0;
+    for (let t = 0; t < R.ntr; t++) {
+      let q = 0;
+      for (let j = 0; j < 7; j++) { const e = (a[j] - Xtr[t * 7 + j]) / m.par[k * 8 + 1 + j]; q += e * e; }
+      s += m.alpha[k * R.ntr + t] * Math.exp(-.5 * q);
+    }
+    s *= m.par[k * 8] * m.scale[k];
+    for (let i = 0, o = k * R.nv; i < R.nv; i++) out[i] += s * m.basis[o + i];
+  }
+  if (v === 'WS') for (let i = 0; i < R.nv; i++) if (out[i] < 0) out[i] = 0;
+  return out;
+}
+const nearest = (a, skip) => { let b = 1e9; for (let t = 0; t < R.ntr; t++) { if (t === skip) continue; let q = 0; for (let j = 0; j < 7; j++) { const e = a[j] - Xtr[t * 7 + j]; q += e * e; } if (q < b) b = q; } return Math.sqrt(b); };
+const gaps = []; for (let t = 0; t < R.ntr; t++) gaps.push(nearest(Xtr.subarray(t * 7, t * 7 + 7), t));
+gaps.sort((a, b) => a - b); const FAR = gaps[Math.floor(gaps.length * .97)] * 1.15;
+
+// ---- scene
+const stage = $('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { stage.insertAdjacentHTML('afterbegin', '<p style="padding:20px">This view needs WebGL, which is not available in this browser.</p>'); throw e; }
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); stage.prepend(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 5, 4000), ctl = new OrbitControls(cam, renderer.domElement);
+cam.position.set(150, 470, 520); ctl.target.set(0, 0, 22); ctl.enableDamping = true; ctl.dampingFactor = .12; ctl.maxPolarAngle = 1.45; ctl.minDistance = 90; ctl.maxDistance = 1100; ctl.enablePan = true;
+const amb = new THREE.HemisphereLight(0xffffff, 0x999999, 1.6), sun = new THREE.DirectionalLight(0xffffff, 1.8); scene.add(amb, sun);
+const tex = document.createElement('canvas'); tex.width = tex.height = N;
+const tctx = tex.getContext('2d'), img = tctx.createImageData(N, N), texture = new THREE.CanvasTexture(tex); texture.colorSpace = THREE.SRGBColorSpace; texture.anisotropy = 8;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(R.size, R.size), new THREE.MeshBasicMaterial({ map: texture })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const mat = new THREE.MeshLambertMaterial({ color: 0xd6d6d6 }), edge = new THREE.LineBasicMaterial({ color: 0x6f6f6f }), blds = [];
+for (const b of R.b) {
+  const s = new THREE.Shape(b.e.map(p => new THREE.Vector2(p[0], p[1])));
+  b.h.forEach(h => s.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1])))));
+  const g = new THREE.ExtrudeGeometry(s, { depth: (b.f || 3) * 3.5, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, mat); m.userData = b; scene.add(m); blds.push(m); scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), edge));
+}
+// cells under buildings take the value of the closest open cell, so no gaps show along the walls
+const src = cell.slice();
+for (let pass = 0; pass < 4; pass++) { const c = src.slice(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (c[y * N + x] < 0) { const q = [x ? c[y * N + x - 1] : -1, x < N - 1 ? c[y * N + x + 1] : -1, y ? c[(y - 1) * N + x] : -1, y < N - 1 ? c[(y + 1) * N + x] : -1].find(t => t >= 0); if (q !== undefined) src[y * N + x] = q; } }
+
+// ---- colour
+const heat = mixer(['#1b0c41', '#4a0c6b', '#781c6d', '#a52c60', '#cf4446', '#ed6925', '#fb9b06', '#f7d13d', '#fcffa4']), blue = mixer(['#0b2747', '#0e3d7e', '#1757ac', '#257de0', '#519ced', '#84b9f3', '#cce3fd']), div = mixer(['#1757ac', '#519ced', '#b9b9b9', '#eb6263', '#b3262b']);
+const INFO = { MRT: ['Mean radiant temperature', heat, v => (v - 273.15).toFixed(1) + ' °C', '°C'], AT: ['Air temperature', heat, v => (v - 273.15).toFixed(1) + ' °C', '°C'], WS: ['Wind speed', blue, v => v.toFixed(1) + ' m/s', 'm/s'] };
+let cur = 'MRT', mode = 'model', held = null, field, simField, show, x = [], range = [0, 1];
+const pct = (a, p) => { const s = Float32Array.from(a.filter((_, i) => i % 7 === 0)).sort(); return s[Math.floor(p * (s.length - 1))]; };
+function paint() {
+  const [name, ramp, fmt, unit] = INFO[cur]; let f = ramp, lab = fmt, title = name;
+  show = field;
+  if (held && mode === 'sim') show = simField;
+  if (held && mode === 'diff') { show = field.map((v, i) => v - simField[i]); f = div; title = name + ', model minus simulation'; lab = v => (v > 0 ? '+' : '') + v.toFixed(1) + ' ' + unit; }
+  if (held && mode === 'diff') { const m = cur === 'MRT' ? 4 : 1; range = [-m, m]; }
+  else { const ref = held ? simField : field; range = [pct(ref, .02), pct(ref, .98)]; if (range[1] - range[0] < .3) range[1] = range[0] + .3; }
+  const w = 255 / (range[1] - range[0]), lut = []; for (let i = 0; i < 256; i++) lut.push(f(i / 255));
+  for (let i = 0; i < N * N; i++) { const c = src[i]; const q = c < 0 ? [70, 70, 70] : lut[Math.max(0, Math.min(255, (show[c] - range[0]) * w | 0))]; img.data.set(q, i * 4); img.data[i * 4 + 3] = 255; }
+  tctx.putImageData(img, 0, 0); texture.needsUpdate = true;
+  $('lname').textContent = title; $('lo').textContent = lab(range[0]); $('hi').textContent = lab(range[1]);
+  $('ramp').style.background = 'linear-gradient(90deg,' + [0, .125, .25, .375, .5, .625, .75, .875, 1].map(t => `rgb(${f(t)})`).join(',') + ')';
+  let s = 0; const q = held && mode === 'diff'; for (let i = 0; i < R.nv; i++) s += q ? Math.abs(show[i]) : show[i];
+  $('avg').textContent = q ? 'Average error ' + (s / R.nv).toFixed(2) + ' ' + unit : 'Campus average ' + fmt(s / R.nv);
+  dirty = true;
+}
+function light() {
+  const doy = (Date.parse($('day').value) - Date.parse('2024-01-01')) / 864e5 + 1, dec = -.4093 * Math.cos(2 * Math.PI * (doy + 10) / 365), la = .7224, H = (x[0] - 12) * Math.PI / 12;
+  const up = Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H), e = -Math.cos(dec) * Math.sin(H), n = Math.cos(la) * Math.sin(dec) - Math.sin(la) * Math.cos(dec) * Math.cos(H);
+  const day = Math.max(0, Math.min(1, up * 4 + .2)); sun.position.set(e * 500, Math.max(up, .05) * 500, -n * 500); sun.intensity = 2.2 * day; amb.intensity = .75 + .75 * day;
+}
+function theme() { scene.background = new THREE.Color(cssVar('--bg2')); dirty = true; }
+
+// ---- controls
+const S = [0, 1, 2, 3, 4].map(i => $('s' + i)), byDay = {}; R.inputs.forEach(r => (byDay[r[0]] = byDay[r[0]] || []).push(r.slice(1)));
+const lim = [1, 2, 4].map(i => [Math.min(...R.inputs.map(r => r[i + 1])), Math.max(...R.inputs.map(r => r[i + 1]))]);
+S[1].min = lim[0][0].toFixed(1); S[1].max = lim[0][1].toFixed(1); S[4].min = (lim[2][0] - 273.15).toFixed(1); S[4].max = (lim[2][1] - 273.15).toFixed(1);
+const sunMax = h => Math.max(0, ...R.inputs.filter(r => Math.abs(r[1] - h) < .5).map(r => r[4]));
+const nice = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), hh = h => String(h % 24).padStart(2, '0') + ':00';
+R.days.forEach(d => $('day').add(new Option(nice(d) + ' 2024', d)));
+const manual = new Set(), DIR = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+function measured() { const h = +S[0].value; return byDay[$('day').value].reduce((a, b) => Math.abs(b[0] - h) < Math.abs(a[0] - h) ? b : a); }
+function fill() { const m = held ? held.x : measured(); S[3].max = Math.ceil(sunMax(+S[0].value)); S[3].disabled = +S[3].max < 5; if (!manual.has(1)) S[1].value = m[1]; if (!manual.has(2)) S[2].value = m[2]; if (!manual.has(3)) S[3].value = m[3]; if (!manual.has(4)) S[4].value = m[4] - 273.15; }
+function update() {
+  fill(); const m = held ? held.x : measured();
+  x = [+S[0].value, +S[1].value, +S[2].value, +S[3].value, +S[4].value + 273.15];
+  [1, 2, 3, 4].forEach(i => { if (!manual.has(i)) x[i] = m[i]; });
+  $('o0').textContent = hh(x[0]); $('o1').textContent = x[1].toFixed(1) + ' m/s'; $('o2').textContent = DIR[Math.round(x[2] / 45) % 8] + ', ' + Math.round(x[2]) + '°'; $('o3').textContent = x[3] < 1 ? 'none' : Math.round(x[3]) + ' W/m²'; $('o4').textContent = (x[4] - 273.15).toFixed(1) + ' °C';
+  const t = performance.now(); field = predict(cur, x); const ms = performance.now() - t;
+  $('ms').textContent = 'Calculated in ' + Math.max(1, Math.round(ms)) + ' ms'; $('reset').style.visibility = manual.size || held ? 'visible' : 'hidden';
+  $('far').textContent = nearest(scaled(x)) > FAR ? 'Few simulations are close to this combination, so the map is less reliable here.' : '';
+  if (held) { const f = held[cur], u = f.u || (f.u = unpack(f.d)); simField = Float32Array.from(u, q => f.lo + q / 255 * (f.hi - f.lo)); }
+  light(); paint();
+}
+const leave = () => { held = null; mode = 'model'; $('cmp').hidden = true; $('held').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', false)); };
+let timer = null; const stop = () => { clearInterval(timer); timer = null; $('play').textContent = 'Play the day'; };
+S.forEach((s, i) => s.addEventListener('input', () => { if (held) { const h = held; leave(); if (i) { $('day').value = R.days.includes(h.day) ? h.day : R.days[0]; [1, 2, 3, 4].forEach(j => manual.add(j)); } } if (i) manual.add(i); else stop(); update(); }));
+$('day').onchange = () => { leave(); manual.clear(); update(); };
+$('reset').onclick = () => { leave(); manual.clear(); update(); };
+$('play').onclick = () => { if (timer) return stop(); leave(); $('play').textContent = 'Stop'; timer = setInterval(() => { S[0].value = +S[0].value % 24 + 1; update(); }, 650); };
+$('vars').onclick = e => { const b = e.target.closest('button'); if (b) { cur = b.dataset.v; press($('vars'), b); update(); } };
+$('cmp').onclick = e => { const b = e.target.closest('button'); if (b) { mode = b.dataset.m; press($('cmp'), b); paint(); } };
+const loadHeld = () => window.HELD ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'held.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+R.held.forEach((h, i) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = nice(h.day) + ', ' + hh(h.x[0]); b.setAttribute('aria-pressed', false);
+  b.onclick = async () => { stop(); await loadHeld(); manual.clear(); held = HELD[i]; $('day').value = h.day; S[0].value = h.x[0]; $('cmp').hidden = false; press($('held'), b); mode = 'model'; press($('cmp'), $('cmp').children[0]); update(); }; $('held').append(b); });
+const e = R.v; $('acc').textContent = `Checked on ${288 - R.ntr} simulated hours kept out of training, the average error is ${e.MRT.err.mae.toFixed(1)} °C for radiant heat, ${e.AT.err.mae.toFixed(1)} °C for air temperature and ${e.WS.err.mae.toFixed(1)} m/s for wind speed.`;
+
+// ---- hover, resize, render on demand
+const ray = new THREE.Raycaster(), pt = new THREE.Vector2(); let dirty = true;
+renderer.domElement.addEventListener('pointermove', ev => {
+  if (ev.buttons) return showTip();
+  pt.set(ev.offsetX / stage.clientWidth * 2 - 1, 1 - ev.offsetY / stage.clientHeight * 2); ray.setFromCamera(pt, cam);
+  const hit = ray.intersectObjects([ground, ...blds], false)[0]; if (!hit) return showTip();
+  if (hit.object !== ground) { const b = hit.object.userData; return showTip(ev, `<b>${b.n || 'Building'}</b>${b.f ? '<br><i>' + b.f + ' floors</i>' : ''}`); }
+  const c = cell[Math.min(N - 1, Math.floor((hit.point.z / R.size + .5) * N)) * N + Math.min(N - 1, Math.floor((hit.point.x / R.size + .5) * N))]; if (c < 0) return showTip();
+  const u = INFO[cur]; showTip(ev, held && mode === 'diff' ? `<b>${(show[c] > 0 ? '+' : '') + show[c].toFixed(1)} ${u[3]}</b>` : `<b>${u[2](show[c])}</b>`);
+});
+renderer.domElement.addEventListener('pointerleave', () => showTip());
+new ResizeObserver(() => { renderer.setSize(stage.clientWidth, stage.clientHeight, false); cam.aspect = stage.clientWidth / stage.clientHeight; cam.fov = cam.aspect < 1 ? 48 : 35; cam.updateProjectionMatrix(); dirty = true; }).observe(stage);
+ctl.addEventListener('change', () => dirty = true); addEventListener('themechange', theme);
+S[0].value = 14; $('day').value = R.days.includes('2024-07-20') ? '2024-07-20' : R.days[R.days.length - 2]; theme(); update();
+window.CAMPUS = { predict, R, get x() { return x; }, get field() { return field; } };
+(function loop() { requestAnimationFrame(loop); ctl.update(); if (!dirty) return; dirty = false; const a = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z) * 180 / Math.PI; $('north').setAttribute('transform', `rotate(${a})`); $('arrow').setAttribute('transform', `rotate(${a + x[2]})`); renderer.render(scene, cam); })();
+</script>
+</body>
+</html>

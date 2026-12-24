@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A small image classifier, running live | Matthias Fitzky</title>
+<meta name="description" content="A compact ResNet that sorts images into ten classes, running in the browser. Try the test images or your own photo.">
+<meta property="og:title" content="A small image classifier, running live">
+<meta property="og:description" content="A compact ResNet that sorts images into ten classes, running in the browser. Try the test images or your own photo.">
+<meta property="og:image" content="https://matzefit.github.io/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0BE03EC8NW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-0BE03EC8NW');
+</script>
+<link rel="stylesheet" href="../shared/page.css">
+<style>
+  .try { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 40px; align-items: start; }
+  #grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  #grid canvas { width: 100%; display: block; border-radius: 4px; image-rendering: pixelated; }
+  #grid button { border-radius: 5px; } #grid button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+  .out { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; align-items: start; }
+  #big { width: 150px; height: 150px; border-radius: 6px; image-rendering: pixelated; background: var(--bg2); }
+  .p { display: grid; grid-template-columns: 84px 1fr 44px; gap: 10px; align-items: center; font-size: 13px; line-height: 1; padding: 4px 0; }
+  .p i { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 1px; opacity: .55; }
+  .p.top i { opacity: 1; } .p.top { font-weight: 600; } .p span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  #m { border-collapse: separate; border-spacing: 2px; font-size: 12px; } #m td, #m th { vertical-align: middle; border: 0; padding: 0; text-align: center; height: 34px; min-width: 40px; }
+  #m th:first-child { text-align: right; padding-right: 8px; } #m td { border-radius: 3px; }
+  .drop { outline: 2px dashed var(--accent); outline-offset: 8px; border-radius: 4px; }
+  .wide { overflow-x: auto; }
+  @media (max-width: 860px) { .try { grid-template-columns: minmax(0, 1fr); gap: 26px; } .out { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; } #big { width: 96px; height: 96px; } .p { grid-template-columns: 76px 1fr 38px; } #m td, #m th { min-width: 31px; height: 28px; font-size: 11px; } }
+</style>
+</head>
+<body>
+<nav><a href="../../index.html">Matthias Fitzky</a><button id="theme-toggle">Light</button></nav>
+<main>
+  <p class="meta">2024 · NYU Tandon · Deep learning</p>
+  <h1>A small image classifier, running live</h1>
+  <p class="intro">This network sorts tiny images into ten classes and gets 94.1% of the 10,000 CIFAR-10 test images right. It runs in the browser. Pick an image or try a photo of a cat, a dog, a car or a ship.</p>
+  <div class="try" id="try">
+    <div>
+      <div id="grid"></div>
+      <div class="bar" style="margin:14px 0 0"><label class="btn" tabindex="0" id="fl">Use a photo<input type="file" id="file" accept="image/*" hidden></label><span class="note">The photo stays on this device.</span></div>
+      <p class="note" style="margin-top:10px">The last four are images the network gets wrong.</p>
+    </div>
+    <div>
+      <div class="out"><canvas id="big" width="32" height="32"></canvas><div id="probs"></div></div>
+      <p id="verdict" role="status" style="margin-top:16px">Loading the network (4.7 MB)</p><p class="note" id="ms"></p>
+    </div>
+  </div>
+  <h2>Where it gets confused</h2>
+  <p class="note">Test images per class, 1,000 each. Rows are the true class, columns what the network said. Cats and dogs are mixed up most.</p>
+  <div class="wide" style="margin-top:12px"><table id="m"></table></div>
+  <div class="text">
+    <h2>About the project</h2>
+    <p>The task was to build a residual network with fewer than five million parameters. This one has 4.7 million, arranged in three stages, and was trained for 200 epochs on randomly cropped, flipped, rotated and recoloured images.</p>
+    <p>Photos are cropped to a square and shrunk to 32 by 32 pixels, the size the network was trained on. It always answers with one of its ten classes, even if the photo shows something else.</p>
+    <div class="links"><a href="https://github.com/matzefit/DL_Sp24_Miniproject" target="_blank" rel="noopener">GitHub</a><a href="../../index.html#projects">All projects</a></div>
+  </div>
+</main>
+<footer>Matthias Fitzky · <a href="mailto:mfitzky@mit.edu">mfitzky@mit.edu</a></footer>
+<script src="../shared/page.js"></script>
+<script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, L = ['Airplane', 'Car', 'Bird', 'Cat', 'Deer', 'Dog', 'Frog', 'Horse', 'Ship', 'Truck'], big = $('big').getContext('2d', { willReadFrequently: true }), session, busy = 0;
+  $('probs').innerHTML = L.map(function (n) { return '<div class="p"><span>' + n + '</span><i style="width:0"></i><span></span></div>'; }).join('');
+  async function run(truth) {
+    var my = ++busy; if (!session) return;
+    var d = big.getImageData(0, 0, 32, 32).data, x = new Float32Array(3072);
+    for (var i = 0; i < 1024; i++) for (var c = 0; c < 3; c++) x[c * 1024 + i] = d[i * 4 + c] / 255;
+    var t = performance.now(), o = await session.run({ x: new ort.Tensor('float32', x, [1, 3, 32, 32]) }), ms = performance.now() - t;
+    if (my !== busy) return;
+    var p = Array.from(o.p.data), top = p.indexOf(Math.max.apply(0, p));
+    $('probs').querySelectorAll('.p').forEach(function (r, j) { r.classList.toggle('top', j === top); r.children[1].style.width = p[j] * 100 + '%'; r.children[2].textContent = p[j] < .005 ? '' : Math.round(p[j] * 100) + '%'; });
+    $('verdict').textContent = L[top] + (truth === undefined ? '' : truth === top ? ', correct.' : ', but it is labelled ' + L[truth].toLowerCase() + '.');
+    $('ms').textContent = 'Calculated in ' + Math.round(ms) + ' ms'; window.LAST = { p: p, top: top, truth: truth };
+  }
+  var truth, sheet = new Image();
+  sheet.onload = function () {
+    CIFAR.labels.forEach(function (y, i) {
+      var b = document.createElement('button'), c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(sheet, i * 32, 0, 32, 32, 0, 0, 32, 32);
+      b.setAttribute('aria-label', 'Test image ' + (i + 1)); b.appendChild(c); $('grid').appendChild(b);
+      b.onclick = function () { press($('grid'), b); big.drawImage(c, 0, 0); truth = y; run(y); };
+    });
+    $('grid').children[0].click();
+  };
+  sheet.src = 'samples.png';
+  function photo(f) {
+    if (!f || !/^image\//.test(f.type)) return;
+    var i = new Image(), u = URL.createObjectURL(f);
+    i.onload = function () { // halve step by step for a clean small image
+      var s = Math.min(i.width, i.height), c = document.createElement('canvas'), n = Math.min(s, 1024); c.width = c.height = n;
+      c.getContext('2d').drawImage(i, (i.width - s) / 2, (i.height - s) / 2, s, s, 0, 0, n, n);
+      while (n > 64) { var h = document.createElement('canvas'); n = Math.ceil(n / 2); h.width = h.height = n; h.getContext('2d').drawImage(c, 0, 0, n, n); c = h; }
+      big.imageSmoothingQuality = 'high'; big.drawImage(c, 0, 0, 32, 32); press($('grid'), null); truth = undefined; run(); URL.revokeObjectURL(u);
+    };
+    i.onerror = function () { $('verdict').textContent = 'This image could not be read.'; }; i.src = u;
+  }
+  $('file').onchange = function () { photo(this.files[0]); this.value = ''; };
+  $('fl').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+  var T = $('try'); T.addEventListener('dragover', function (e) { e.preventDefault(); T.classList.add('drop'); }); T.addEventListener('dragleave', function () { T.classList.remove('drop'); });
+  T.addEventListener('drop', function (e) { e.preventDefault(); T.classList.remove('drop'); photo(e.dataTransfer.files[0]); });
+  function matrix() {
+    var light = document.body.classList.contains('light'), r = mixer(light ? ['#f5f5f5', '#9dc8f7', '#338ced', '#1757ac'] : ['#1a1a1a', '#0e3d7e', '#2370cd', '#84b9f3']);
+    $('m').innerHTML = '<tr><th></th>' + L.map(function (n) { return '<th>' + n.slice(0, 5) + '</th>'; }).join('') + '</tr>' + CIFAR.matrix.map(function (row, i) { return '<tr><th>' + L[i] + '</th>' + row.map(function (v, j) { var t = i === j ? 1 : Math.min(.8, Math.sqrt(v / 100) * .8), c = r(t), dark = c[0] * .3 + c[1] * .59 + c[2] * .11 < 135; return '<td title="' + v + ' of 1,000 ' + L[i].toLowerCase() + ' images labelled ' + L[j].toLowerCase() + '" style="background:rgb(' + c + ');color:' + (dark ? '#fff' : '#111') + '">' + (v || '') + '</td>'; }).join('') + '</tr>'; }).join('');
+  }
+  matrix(); window.addEventListener('themechange', matrix);
+  if (!window.ort) { $('verdict').textContent = 'The network could not be loaded.'; return; }
+  ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  ort.InferenceSession.create('model.onnx', { executionProviders: ['wasm'] }).then(function (s) { session = s; return s.run({ x: new ort.Tensor('float32', new Float32Array(3072), [1, 3, 32, 32]) }).then(function () { return run(truth); }); }, function () { $('verdict').textContent = 'The network could not be loaded.'; });
+})();
+</script>
+</body>
+</html>

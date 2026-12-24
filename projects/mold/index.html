@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mold violations in New York, 2013 to 2022 | Matthias Fitzky</title>
+<meta name="description" content="Interactive map of mold violations in New York homes by neighbourhood, year and income.">
+<meta property="og:title" content="Mold violations in New York, 2013 to 2022">
+<meta property="og:description" content="Interactive map of mold violations in New York homes by neighbourhood, year and income.">
+<meta property="og:image" content="https://matzefit.github.io/img/project-mold.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0BE03EC8NW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-0BE03EC8NW');
+</script>
+<link rel="stylesheet" href="../shared/page.css">
+<style>
+  #map { height: 560px; position: relative; }
+  .stage .legend { padding: 9px 12px; border-top: 1px solid var(--border); background: var(--bg); display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .legend .sw { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .sw::before { content: ""; width: 12px; height: 12px; border-radius: 2px; background: var(--c); }
+  #years { display: flex; align-items: flex-end; gap: 2px; height: 110px; margin: 8px 0 4px; }
+  #years button { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #years b { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--muted); opacity: .55; }
+  #years button:hover b { opacity: .8; }
+  #years button[aria-pressed="true"] { color: var(--text); }
+  #years button[aria-pressed="true"] b { background: var(--orange); opacity: 1; }
+  #plot { width: 100%; display: block; }
+  #plot text { font-size: 11px; fill: var(--muted); }
+  #plot circle { fill: var(--orange); fill-opacity: .65; stroke: var(--bg); stroke-width: 1; }
+  #plot circle.on { fill: var(--text); fill-opacity: 1; }
+  h3 { font-size: 13.5px; font-weight: 600; }
+  @media (max-width: 860px) { #map { height: 400px; } }
+</style>
+</head>
+<body>
+<nav><a href="../../index.html">Matthias Fitzky</a><button id="theme-toggle">Light</button></nav>
+<main>
+  <p class="meta">2023 · NYU Tandon · Group project</p>
+  <h1>Mold violations in New York, 2013 to 2022</h1>
+  <p class="intro">City inspectors record serious mold in homes as a violation. They are concentrated in a small part of the city, mostly in the Bronx, northern Manhattan and central Brooklyn, and mostly where incomes are low.</p>
+  <div class="cols">
+    <div class="stage"><div id="map"></div><div class="legend" id="legend"></div></div>
+    <div>
+      <div class="bar" style="justify-content:space-between;margin-bottom:0"><h3>Violations per year, whole city</h3><button class="btn" id="play">Play</button></div>
+      <div id="years" role="group" aria-label="Year"></div>
+      <p class="note">Local Law 55 on indoor allergens took effect in January 2019. The drop in 2020 falls in the first year of the pandemic.</p>
+      <h3 style="margin-top:22px">Income and violations, <span id="yl"></span></h3>
+      <svg id="plot" viewBox="0 0 340 250" role="img" aria-label="Scatter plot of median personal income against mold violations per 1,000 households"></svg>
+      <p class="note">One dot per neighbourhood. Hover the map or the plot to find a place in both.</p>
+    </div>
+  </div>
+  <div class="text">
+    <h2>About the project</h2>
+    <p>Mold can trigger asthma, but it is mostly found by complaint, so many cases stay unknown. The project trained a model on records like these, combined with building age, size, use and flood risk, to estimate which residential buildings are at risk. It then tested whether that risk helps explain asthma emergency visits by neighbourhood. The map shows the inspection records.</p>
+    <details><summary>Table with the 20 highest neighbourhoods</summary><table id="table"></table></details>
+    <div class="links"><a href="../../pdfs/Final%20Report%20-%20ML%20For%20Cities-1.pdf" target="_blank" rel="noopener">Report</a><a href="https://github.com/bbonczak/Predicting-mold-risk-in-the-building-stock-of-NYC" target="_blank" rel="noopener">GitHub</a><a href="../../index.html#projects">All projects</a></div>
+    <p class="note" style="margin-top:1.5rem">Class C (most serious) mold violations from the Department of Housing Preservation and Development, via NYC Open Data. A higher rate can mean more mold, more complaints or more inspections. Income is the median personal income and households are from the American Community Survey 2019. Rates only use census tracts for which the project has household data. Parks, airports and neighbourhoods with too few such tracts are shown without a rate.</p>
+  </div>
+</main>
+<footer>Matthias Fitzky · <a href="mailto:mfitzky@mit.edu">mfitzky@mit.edu</a></footer>
+<script src="../shared/page.js"></script>
+<script src="../shared/nyc-areas.js"></script>
+<script src="../shared/nyc-map.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  var A = MOLD.areas, YR = MOLD.years, y = YR.length, hot = -1, $ = function (i) { return document.getElementById(i); };
+  // y === YR.length means the average of all years
+  var CUT = [0, .5, 1, 2, 4], NAME = ['under 0.5', '0.5 to 1', '1 to 2', '2 to 4', 'over 4'];
+  var rate = function (a) { if (!a.h) return null; var q = a.k || a.c, n = y < YR.length ? q[y] : q.reduce(function (s, v) { return s + v; }, 0) / YR.length; return n / a.h * 1000; };
+  var pal = function () { return document.body.classList.contains('light') ? ['#fbe3d5', '#f8bd9b', '#f47230', '#c04f14', '#7d2f06'] : ['#3a2418', '#6b3517', '#a84a18', '#e76624', '#ffb78f']; };
+  var bin = function (v) { var i = 4; while (v < CUT[i]) i--; return i; };
+  var map = NycMap($('map'), {
+    fill: function (i) { var r = rate(A[i]); return r === null ? null : P[bin(r)]; },
+    outline: function () { return hot; },
+    hover: function (e, sx, sy) { var i = map.areaAt(sx, sy); point(i); if (i < 0) return showTip(); showTip(e, tip(i)); },
+    leave: function () { point(-1); showTip(); }
+  }), P = pal();
+  function tip(i) { var a = A[i], r = rate(a), n = y < YR.length ? a.c[y] : a.c.reduce(function (s, v) { return s + v; }, 0); return '<b>' + NYC[i].n + '</b><br><i>' + NYC[i].b + '</i><br>' + n + (n === 1 ? ' violation' : ' violations') + (r === null ? '' : '<br>' + r.toFixed(1) + ' per 1,000 households' + (y < YR.length ? '' : ' a year')) + (a.i ? '<br><i>Median income $' + a.i.toLocaleString('en') + '</i>' : ''); }
+  function legend() { $('legend').innerHTML = '<span>Per 1,000 households' + (y < YR.length ? '' : ' a year') + '</span>' + NAME.map(function (n, i) { return '<span class="sw" style="--c:' + P[i] + '">' + n + '</span>'; }).join('') + '<span class="sw" style="--c:var(--land)">no rate</span>'; }
+  // year bars
+  var sum = YR.map(function (_, j) { return A.reduce(function (s, a) { return s + a.c[j]; }, 0); }), top = Math.max.apply(0, sum);
+  YR.forEach(function (n, j) {
+    var b = document.createElement('button'); b.innerHTML = '<b style="height:' + sum[j] / top * 78 + 'px"></b>' + "'" + String(n).slice(2); b.setAttribute('aria-label', n + ', ' + sum[j] + ' violations');
+    b.onclick = function () { stop(); set(y === j ? YR.length : j); };
+    b.onpointermove = function (e) { showTip(e, '<b>' + sum[j].toLocaleString('en') + '</b> violations<br><i>' + n + '</i>'); }; b.onpointerleave = function () { showTip(); };
+    $('years').appendChild(b);
+  });
+  // scatter
+  var pts = A.map(function (a, i) { return i; }).filter(function (i) { return A[i].h && A[i].i; }), XM = 90000, YM = Math.max.apply(0, pts.map(function (i) { return Math.max.apply(0, A[i].k || A[i].c) / A[i].h * 1000; }));
+  YM = Math.ceil(YM / 2) * 2;
+  var sx = function (v) { return 34 + Math.min(v, XM) / XM * 296; }, sy = function (v) { return 212 - v / YM * 196; }, h = '';
+  for (var t = 0; t <= YM; t += YM / 4) h += '<line x1="34" x2="330" y1="' + sy(t) + '" y2="' + sy(t) + '" stroke="var(--border)"/><text x="28" y="' + (sy(t) + 4) + '" text-anchor="end">' + t + '</text>';
+  [0, 30000, 60000, 90000].forEach(function (v) { h += '<text x="' + sx(v) + '" y="228" text-anchor="' + (v === XM ? 'end' : 'middle') + '">$' + v / 1000 + 'k</text>'; });
+  h += '<text x="182" y="245" text-anchor="middle">Median personal income</text><text x="34" y="10">Violations per 1,000 households</text>';
+  $('plot').innerHTML = h + pts.map(function (i) { return '<circle data-i="' + i + '" r="4" cx="' + sx(A[i].i) + '"/>'; }).join('');
+  var dots = {}; $('plot').querySelectorAll('circle').forEach(function (c) { dots[c.dataset.i] = c; });
+  $('plot').addEventListener('pointermove', function (e) {
+    var r = this.getBoundingClientRect(), f = 340 / r.width, px = (e.clientX - r.left) * f, py = (e.clientY - r.top) * f, b = -1, d = 196;
+    pts.forEach(function (i) { var c = dots[i], q = Math.pow(c.cx.baseVal.value - px, 2) + Math.pow(c.cy.baseVal.value - py, 2); if (q < d) { d = q; b = i; } });
+    point(b); showTip(e, b < 0 ? '' : tip(b));
+  });
+  $('plot').addEventListener('pointerleave', function () { point(-1); showTip(); });
+  function point(i) { if (i === hot) return; if (dots[hot]) { dots[hot].setAttribute('class', ''); dots[hot].setAttribute('r', 4); } hot = i; if (dots[i]) { dots[i].setAttribute('class', 'on'); dots[i].setAttribute('r', 6); dots[i].parentNode.appendChild(dots[i]); } map.redraw(); }
+  function set(n) {
+    y = n; P = pal(); legend(); map.redraw();
+    pts.forEach(function (i) { dots[i].setAttribute('cy', sy(rate(A[i]))); });
+    $('years').querySelectorAll('button').forEach(function (b, j) { b.setAttribute('aria-pressed', j === n || n === YR.length); });
+    $('yl').textContent = n < YR.length ? YR[n] : 'yearly average';
+    var best = pts.slice().sort(function (a, b) { return rate(A[b]) - rate(A[a]); }).slice(0, 20);
+    $('table').innerHTML = '<tr><th>Neighbourhood</th><th>Borough</th><th>Per 1,000 households</th><th>Median income</th></tr>' + best.map(function (i) { return '<tr><td>' + NYC[i].n + '</td><td>' + NYC[i].b + '</td><td>' + rate(A[i]).toFixed(1) + '</td><td>$' + A[i].i.toLocaleString('en') + '</td></tr>'; }).join('');
+  }
+  var timer; function stop() { clearInterval(timer); timer = 0; $('play').textContent = 'Play'; }
+  $('play').onclick = function () { if (timer) { stop(); return set(YR.length); } var j = 0; $('play').textContent = 'Stop'; set(0); timer = setInterval(function () { if (++j >= YR.length) { stop(); return set(YR.length); } set(j); }, 900); };
+  window.addEventListener('themechange', function () { set(y); });
+  set(y);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Building use from aerial images | Matthias Fitzky</title>
+<meta name="description" content="Compare an aerial photo of Staten Island with what a neural network and the city records say about each building.">
+<meta property="og:title" content="Building use from aerial images">
+<meta property="og:description" content="Compare an aerial photo of Staten Island with what a neural network and the city records say about each building.">
+<meta property="og:image" content="https://matzefit.github.io/img/project-building-use.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0BE03EC8NW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-0BE03EC8NW');
+</script>
+<link rel="stylesheet" href="../shared/page.css">
+<style>
+  .stage { height: min(62vw, 640px); cursor: grab; touch-action: none; }
+  .stage canvas { position: absolute; inset: 0; }
+  #split { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; }
+  #split::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 4px rgba(0,0,0,.5); }
+  #split::after { content: "\2039\00a0\203a"; position: absolute; left: 5px; top: calc(50% - 17px); width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #111; text-align: center; line-height: 31px; font-size: 19px; box-shadow: 0 1px 6px rgba(0,0,0,.4); }
+  .tag { position: absolute; top: 12px; background: rgba(17,17,17,.8); color: #fff; font-size: 12.5px; border-radius: 4px; padding: 3px 9px; pointer-events: none; }
+  #tl { left: 12px; } #tr { right: 54px; }
+  .sw { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .sw::before { content: ""; width: 12px; height: 12px; border-radius: 2px; background: var(--c); }
+  @media (max-width: 860px) { .stage { height: 420px; } }
+</style>
+</head>
+<body>
+<nav><a href="../../index.html">Matthias Fitzky</a><button id="theme-toggle">Light</button></nav>
+<main>
+  <p class="meta">2024 · NYU Tandon · Group project</p>
+  <h1>Building use from aerial images</h1>
+  <p class="intro">A neural network looks at an aerial photo and marks what each building is used for. Drag the divider to compare the photo with the result, zoom in, and switch to the city records to see where the network is right.</p>
+  <div class="bar">
+    <div class="seg" id="layer" role="group" aria-label="Right side shows"><button data-l="model" aria-pressed="true">Network</button><button data-l="records" aria-pressed="false">City records</button></div>
+    <span class="sw" style="--c:#338ced">One and two family houses</span><span class="sw" style="--c:#e76624">Apartments and mixed use</span><span class="sw" style="--c:#00a888">Work, shops, public and other</span>
+  </div>
+  <div class="stage" id="stage"><canvas id="cv"></canvas><span class="tag" id="tl">Aerial photo</span><span class="tag" id="tr">Network</span><div id="split" role="slider" tabindex="0" aria-label="Divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div><div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button></div></div>
+  <div class="text">
+    <h2>How well it works</h2>
+    <p>In this part of Staten Island the network finds 63% of the building area, and 79% of what it marks is a building. It recognises most family houses and about half of the area of offices, shops, schools and other uses.</p>
+    <p>Apartment buildings are its weak spot. It finds more than half of their area as buildings, but almost always labels them as something else. One likely reason is that they were rare in the training data compared with family houses.</p>
+    <details><summary>Table</summary>
+      <table><tr><th>In the city records</th><th>Share of the area</th><th>Found as a building</th><th>Found with the right use</th></tr>
+      <tr><td>One and two family houses</td><td>11.3%</td><td>70%</td><td>69%</td></tr><tr><td>Apartments and mixed use</td><td>3.6%</td><td>56%</td><td>1%</td></tr><tr><td>Work, shops, public and other</td><td>4.4%</td><td>51%</td><td>47%</td></tr></table></details>
+    <h2>About the project</h2>
+    <p>The network is a U-Net trained on public aerial photos of New York and the land use the city records for every lot. It separates eleven uses, grouped into three here. The map runs the trained network from the project on 28 neighbouring tiles.</p>
+    <div class="links"><a href="../../pdfs/_Spring_24__Deep_Learning___Final_Project-6-4.pdf" target="_blank" rel="noopener">Report</a><a href="https://github.com/matzefit/AIBuildingFunctionPredicition" target="_blank" rel="noopener">GitHub</a><a href="../../index.html#projects">All projects</a></div>
+    <p class="note" style="margin-top:1.5rem">Some of these tiles were probably part of the training data, so results elsewhere can be worse. Photo: USDA National Agriculture Imagery Program. City records: building footprints and PLUTO, NYC Open Data, current versions, so newer buildings can differ from the photo.</p>
+  </div>
+</main>
+<footer>Matthias Fitzky · <a href="mailto:mfitzky@mit.edu">mfitzky@mit.edu</a></footer>
+<script src="../shared/page.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, st = $('stage'), cv = $('cv'), ctx = cv.getContext('2d'), IW = 1792, IH = 1024;
+  var img = {}, px = {}, layer = 'model', cut = .5, W, H, d, k = 1, x0 = 0, y0 = 0, P = {}, q = false;
+  var NAME = { 1: 'One or two family house', 2: 'Apartments or mixed use', 3: 'Work, shop, public or other' };
+  ['photo.jpg', 'model.png', 'records.png'].forEach(function (f) {
+    var i = new Image(), n = f.split('.')[0];
+    i.onload = function () { img[n] = i; if (n !== 'photo') try { var c = document.createElement('canvas'); c.width = IW; c.height = IH; var t = c.getContext('2d', { willReadFrequently: true }); t.drawImage(i, 0, 0); px[n] = t.getImageData(0, 0, IW, IH).data; } catch (e) {} draw(); };
+    i.src = f;
+  });
+  function base() { return Math.max(W / IW, H / IH); }
+  function clamp() { var s = base() * k; x0 = Math.max(0, Math.min(IW - W / s, x0)); y0 = Math.max(0, Math.min(IH - H / s, y0)); }
+  function draw() { if (q) return; q = true; requestAnimationFrame(function () {
+    q = false; if (!W) return; clamp(); var s = base() * k, c = cut * W;
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = cssVar('--bg2'); ctx.fillRect(0, 0, W, H);
+    var put = function (i) { ctx.drawImage(i, -x0 * s, -y0 * s, IW * s, IH * s); };
+    ctx.imageSmoothingEnabled = true; if (img.photo) put(img.photo);
+    ctx.save(); ctx.beginPath(); ctx.rect(c, 0, W - c, H); ctx.clip();
+    ctx.fillStyle = 'rgba(17,17,17,.62)'; ctx.fillRect(c, 0, W - c, H);
+    ctx.imageSmoothingEnabled = s < 1.2; if (img[layer]) put(img[layer]); ctx.restore();
+    $('split').style.left = c + 'px';
+  }); }
+  function measure() { d = Math.min(2, devicePixelRatio || 1); W = st.clientWidth; H = st.clientHeight; cv.width = W * d; cv.height = H * d; }
+  function size() { measure(); draw(); }
+  function zoom(f, x, y) { if (x === undefined) { x = W / 2; y = H / 2; } var a = base() * k; k = Math.max(1, Math.min(8, k * f)); var b = base() * k; x0 += x / a - x / b; y0 += y / a - y / b; draw(); }
+  function use(n, e) { var s = base() * k, i = (Math.floor(y0 + e.offsetY / s) * IW + Math.floor(x0 + e.offsetX / s)) * 4, a = px[n]; if (!a) return ''; return a[i + 3] < 128 ? 0 : a[i] === 0x33 ? 1 : a[i] === 0xe7 ? 2 : 3; }
+  cv.addEventListener('pointerdown', function (e) { P[e.pointerId] = [e.offsetX, e.offsetY]; cv.setPointerCapture(e.pointerId); showTip(); });
+  cv.addEventListener('pointermove', function (e) {
+    var p = P[e.pointerId], ids = Object.keys(P);
+    if (!p) { var m = use('model', e), r = use('records', e); return showTip(e, m || r ? '<i>Network:</i> ' + (NAME[m] || 'no building') + '<br><i>City records:</i> ' + (NAME[r] || 'no building') : ''); }
+    var s = base() * k;
+    if (ids.length === 2) { var o = P[ids[0] === String(e.pointerId) ? ids[1] : ids[0]], a = Math.hypot(p[0] - o[0], p[1] - o[1]); if (a > 10) zoom(Math.hypot(e.offsetX - o[0], e.offsetY - o[1]) / a, (e.offsetX + o[0]) / 2, (e.offsetY + o[1]) / 2); }
+    else { x0 -= (e.offsetX - p[0]) / s; y0 -= (e.offsetY - p[1]) / s; draw(); }
+    P[e.pointerId] = [e.offsetX, e.offsetY];
+  });
+  ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function (e) { delete P[e.pointerId]; }); });
+  cv.addEventListener('pointerleave', function () { showTip(); });
+  cv.addEventListener('wheel', function (e) { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * .01), e.offsetX, e.offsetY); }, { passive: false });
+  cv.addEventListener('dblclick', function (e) { zoom(2, e.offsetX, e.offsetY); });
+  var sp = $('split'), on = false;
+  function move(v) { cut = Math.max(.02, Math.min(.98, v)); sp.setAttribute('aria-valuenow', Math.round(cut * 100)); draw(); }
+  sp.addEventListener('pointerdown', function (e) { on = true; sp.setPointerCapture(e.pointerId); });
+  sp.addEventListener('pointermove', function (e) { if (on) move((e.clientX - st.getBoundingClientRect().left) / W); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { sp.addEventListener(n, function () { on = false; }); });
+  sp.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') move(cut - .03); if (e.key === 'ArrowRight') move(cut + .03); });
+  $('zi').onclick = function () { zoom(1.6); }; $('zo').onclick = function () { zoom(1 / 1.6); };
+  $('layer').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; layer = b.dataset.l; press($('layer'), b); $('tr').textContent = b.textContent; draw(); };
+  measure(); new ResizeObserver(size).observe(st); window.addEventListener('themechange', draw);
+})();
+</script>
+</body>
+</html>
